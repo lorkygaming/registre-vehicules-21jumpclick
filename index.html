@@ -105,6 +105,11 @@ h2.vt{font:800 34px/1 var(--display);text-transform:uppercase;letter-spacing:.01
 .fld input,.fld select{height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%;min-width:0}
 .fld input:focus,.fld select:focus{border-color:var(--accent)}
 .fld.search{grid-column:1/-1}
+.fld.sortf{grid-column:span 2}
+.sr{display:flex;gap:6px}
+.sr select{flex:1;min-width:0}
+.dirbtn{height:38px;flex:none;border-radius:9px;border:1px solid var(--line);background:var(--bg);padding:0 10px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap}
+.dirbtn:hover{border-color:var(--accent);color:var(--accent)}
 @media (min-width:900px){.fld.search{grid-column:auto}}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 12px}
 .count{font-weight:600}
@@ -197,13 +202,16 @@ dialog#lb{background:var(--surface);width:auto;max-width:min(96vw,1100px);paddin
     <div class="fld"><label for="pmax">Prix max ($)</label><input id="pmax" type="number" min="0" step="1000" inputmode="numeric" placeholder="Illimité"></div>
     <div class="fld"><label for="pl">Places min</label><select id="pl"><option value="0">Toutes</option><option value="2">2 et plus</option><option value="4">4 et plus</option><option value="6">6 et plus</option></select></div>
     <div class="fld"><label for="stk">Stockage min</label><input id="stk" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
-    <div class="fld"><label for="sort">Trier par</label>
-      <select id="sort">
-        <option value="pc-asc">Prix croissant</option><option value="pc-desc">Prix décroissant</option>
-        <option value="n-asc">Nom A à Z</option><option value="n-desc">Nom Z à A</option>
-        <option value="pl-desc">Places</option><option value="st-desc">Stockage</option>
-        <option value="pt-asc">Achat + custo croissant</option><option value="te-asc">Taxe d'échange</option><option value="ad-desc">Ajouts récents</option>
-      </select></div>
+    <div class="fld sortf"><label for="sort">Trier par</label>
+      <div class="sr">
+        <select id="sort">
+          <option value="" hidden>Colonne du tableau</option>
+          <option value="pc">Prix</option><option value="ht">Prix hors taxe</option>
+          <option value="n">Nom</option><option value="pl">Places</option><option value="st">Stockage</option>
+          <option value="pt">Achat + custo</option><option value="te">Taxe d'échange</option><option value="ad">Ajouts récents</option>
+        </select>
+        <button type="button" class="dirbtn" id="sortDir" aria-label="Inverser l'ordre du tri"></button>
+      </div></div>
   </div>
   <div class="row">
     <div class="count" id="count"></div>
@@ -423,7 +431,15 @@ function tableHTML(list){
   return h+'</tbody></table></div>';
 }
 var CUR=[];
+var DESC_FIRST={pl:1,st:1,ad:1};
+function syncSort(){
+  var p=S.sort.split("-"),k=p[0],d=p[1];
+  var sel=$("#sort");sel.value=k;if(sel.value!==k)sel.value="";
+  var lab=k==="n"?(d==="asc"?"A → Z":"Z → A"):k==="ad"?(d==="desc"?"Récents d'abord":"Anciens d'abord"):(d==="asc"?"↑ Croissant":"↓ Décroissant");
+  $("#sortDir").textContent=lab;
+}
 function render(){
+  syncSort();
   var base=V.filter(matchBase);
   renderChips(base);
   var list=S.cat==="all"?base:base.filter(function(v){return v.c===S.cat});
@@ -500,7 +516,7 @@ $("#list").addEventListener("click",function(e){
   if(f){e.stopPropagation();var k=f.dataset.fav;if(favs[k])delete favs[k];else favs[k]=1;saveFavs();render();return}
   var th=e.target.closest("th[data-sort]");
   if(th){var key=th.dataset.sort,p=S.sort.split("-");var dir=p[0]===key&&p[1]==="asc"?"desc":"asc";
-    if(key==="c"){return}$("#sort").value="";setS({sort:key+"-"+dir});return}
+    if(key==="c"){return}setS({sort:key+"-"+dir});return}
   var el=e.target.closest("[data-i]");if(el)openDetail(CUR[+el.dataset.i]);
 });
 $("#list").addEventListener("keydown",function(e){
@@ -514,14 +530,15 @@ $("#pmin").addEventListener("input",function(e){setS({min:numOrNull(e.target.val
 $("#pmax").addEventListener("input",function(e){setS({max:numOrNull(e.target.value)})});
 $("#pl").addEventListener("change",function(e){setS({pl:+e.target.value})});
 $("#stk").addEventListener("input",function(e){setS({stk:+e.target.value||0})});
-$("#sort").addEventListener("change",function(e){setS({sort:e.target.value})});
+$("#sort").addEventListener("change",function(e){var k=e.target.value;if(k)setS({sort:k+"-"+(DESC_FIRST[k]?"desc":"asc")})});
+$("#sortDir").addEventListener("click",function(){var p=S.sort.split("-");setS({sort:p[0]+"-"+(p[1]==="asc"?"desc":"asc")})});
 $("#newOnly").addEventListener("click",function(e){var on=!S.nw;e.currentTarget.setAttribute("aria-pressed",on);setS({nw:on})});
 $("#favOnly").addEventListener("click",function(e){var on=!S.fav;e.currentTarget.setAttribute("aria-pressed",on);setS({fav:on})});
 $("#vCards").addEventListener("click",function(){setS({view:"cards"})});
 $("#vTable").addEventListener("click",function(){setS({view:"table"})});
 $("#moreBtn").addEventListener("click",function(){S.shown+=PAGE;render()});
 $("#reset").addEventListener("click",function(){
-  ["q","pmin","pmax","stk"].forEach(function(id){$("#"+id).value=""});$("#fuel").value="";$("#pl").value="0";$("#sort").value="pc-asc";
+  ["q","pmin","pmax","stk"].forEach(function(id){$("#"+id).value=""});$("#fuel").value="";$("#pl").value="0";
   $("#favOnly").setAttribute("aria-pressed","false");$("#newOnly").setAttribute("aria-pressed","false");
   setS({q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",fav:false,nw:false});
 });
