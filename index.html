@@ -67,7 +67,13 @@ button,input,select{font:inherit;color:inherit}
 main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
 .view[hidden]{display:none}
 h2.vt{font:800 34px/1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:6px 0 4px}
-.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.lead{color:var(--muted);margin:0 0 8px;max-width:70ch}
+.live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0 0 14px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.live.on i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+.live.err i{background:var(--warn)}
+.live a{color:var(--accent);font-weight:600;text-decoration:none}
+.live a:hover{text-decoration:underline}
 </style>
 <header class="top">
   <div class="top-in">
@@ -174,6 +180,7 @@ dialog::backdrop{background:rgba(5,8,14,.62);backdrop-filter:blur(3px)}
 <section class="view" id="v-catalogue" hidden>
   <h2 class="vt">Catalogue</h2>
   <p class="lead" id="lead">Chargement des véhicules…</p>
+  <p class="live" id="live"><i></i><span id="liveTxt">Connexion au tableau…</span><a id="editLink" href="#" target="_blank" rel="noopener">Modifier le tableau</a></p>
   <div class="chips" id="chips" role="group" aria-label="Catégories"></div>
   <div class="bar">
     <div class="fld search"><label for="q">Rechercher</label><input id="q" type="search" placeholder="Nom du modèle, par exemple Sultan" autocomplete="off"></div>
@@ -320,12 +327,14 @@ var HUE={compact:195,sedan:215,coupe:260,classic:35,sport:350,super:300,suv:150,
 var ICON={compact:"car",sedan:"car",coupe:"car",classic:"car",sport:"car",super:"car",muscle:"car",suv:"suv",offroad:"suv",van:"van",moto:"moto",boat:"boat",plane:"plane",heli:"heli",bike:"bike"};
 var imgTag=function(v){return v.im?'<img class="ph" alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(v.im)+'">':''};
 var icon=function(c,cls){return '<svg class="'+(cls||"")+'" viewBox="0 0 120 56" aria-hidden="true"><use href="#i-'+ICON[c]+'"/></svg>'};
-var vkey=function(v){return v.c+"|"+v.n+"|"+v.ht};
-var favs={};try{(JSON.parse(store("lsv-fav")||"[]")||[]).forEach(function(k){favs[k]=1})}catch(e){}
+var vkey=function(v){return v.c+"|"+v.n};
+var favs={};try{(JSON.parse(store("lsv-fav")||"[]")||[]).forEach(function(k){favs[String(k).split("|").slice(0,2).join("|")]=1})}catch(e){}
 function saveFavs(){store("lsv-fav",JSON.stringify(Object.keys(favs)))}
 
-fetch("data.json").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
-  CATS=d.cats;V=d.vehicles;EMP=d.emplacements;CATS.forEach(function(c){CATBY[c.key]=c});
+var emb=document.getElementById("embedded-data");
+(emb?Promise.resolve(JSON.parse(emb.textContent)):fetch("data.json").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})).then(function(d){
+  DATA0=d;CATS=d.cats;V=d.vehicles;EMP=d.emplacements;CATS.forEach(function(c){CATBY[c.key]=c});
+  V.forEach(function(v){if(v.im&&!IM[v.c+"|"+v.n])IM[v.c+"|"+v.n]=v.im});
   init();
 }).catch(function(){
   $("#lead").textContent="Impossible de charger les données (data.json). Vérifie que le fichier est bien placé à côté de la page.";
@@ -487,9 +496,10 @@ function buildCusto(){
   $("#crows").innerHTML=PARTS.map(function(p,j){
     return '<div class="crow" data-j="'+j+'"><div>'+p.k+'</div><select aria-label="'+p.k+' déjà installé" data-r="cur">'+optsHTML(p,0)+'</select>'
      +'<select aria-label="'+p.k+' souhaité" data-r="des">'+optsHTML(p,p.lv.length-1)+'</select><div class="amt" data-amt></div></div>'}).join("");
-  $("#cveh").value="";
+  $("#cveh").value="";fillList();calc();
+}
+function fillList(){
   $("#cvehList").innerHTML=V.map(function(v){return '<option value="'+esc(v.n+" · "+CATBY[v.c].label+" · "+fmt(v.pc))+'"></option>'}).join("");
-  calc();
 }
 function calc(){
   var base=Math.max(0,+$("#cbase").value||0),sum=0,exist=0,down=false;
@@ -537,12 +547,142 @@ function buildEmp(){
   $("#etab").innerHTML=h+'</tbody>';
 }
 
-function init(){
-  var fuels={};V.forEach(function(v){if(v.f)fuels[v.f]=1});
+function fillFuel(){
+  var fuels={},cur=$("#fuel").value;V.forEach(function(v){if(v.f)fuels[v.f]=1});
   $("#fuel").innerHTML='<option value="">Tous</option>'+Object.keys(fuels).sort().map(function(f){return '<option>'+esc(f)+'</option>'}).join("");
-  $("#lead").textContent=V.length+" véhicules dans "+CATS.length+" catégories. Clique sur une carte pour voir le détail des prix.";
-  render();buildCusto();buildEmp();
+  $("#fuel").value=cur;if($("#fuel").value!==cur){$("#fuel").value="";S.fuel=""}
 }
+function setLead(){$("#lead").textContent=V.length+" véhicules dans "+CATS.length+" catégories. Clique sur une carte pour voir le détail des prix."}
+function init(){
+  BUNDLED={built:DATA0.built};
+  fillFuel();setLead();
+  render();buildCusto();buildEmp();
+  $("#editLink").href=SHEET_EDIT;
+  loadLive();
+}
+
+/* ---------- lecture en direct du Google Sheet ---------- */
+var SHEET_ID="1o0jfyFd1VQE8UE1b_5XsgrYHf2xzNK_CqspKARVs_KQ";
+var SHEET_EDIT="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit";
+var gviz=function(name){return "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(name)};
+var BUNDLED={},DATA0=null,IM={};
+function parseCSV(t){
+  var rows=[],r=[],f="",q=false,i,c;
+  for(i=0;i<t.length;i++){c=t.charAt(i);
+    if(q){if(c==='"'){if(t.charAt(i+1)==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===","){r.push(f);f=""}
+    else if(c==="\n"){r.push(f);rows.push(r);r=[];f=""}
+    else if(c!=="\r")f+=c;
+  }
+  if(f!==""||r.length){r.push(f);rows.push(r)}
+  return rows;
+}
+var nk=function(s){return norm(s==null?"":s).replace(/\s+/g," ").trim()};
+function num(s){
+  if(s==null)return null;
+  var t=String(s).replace(/[\u00a0\u202f\s]/g,""),m=t.match(/-?[\d.,]*\d/);
+  if(!m)return null;
+  var x=m[0];
+  if(x.indexOf(".")>=0&&x.indexOf(",")>=0)x=x.replace(/,/g,"");
+  else if(x.indexOf(",")>=0){x=/,\d{1,2}$/.test(x)?x.replace(",","."):x.replace(/,/g,"")}
+  var v=parseFloat(x);if(isNaN(v))return null;
+  return /%/.test(t)?v/100:v;
+}
+function tiers(ht){return ht<=15000?500:ht<=50000?2000:ht<=100000?5000:10000}
+function parseVehicles(rows,key){
+  var hi=-1,i,j;
+  for(i=0;i<Math.min(rows.length,10)&&hi<0;i++){for(j=0;j<rows[i].length;j++){if(/^modele/.test(nk(rows[i][j]))){hi=i;break}}}
+  if(hi<0)return null;
+  var col={};
+  rows[hi].forEach(function(cell,j){
+    var h=nk(cell);if(!h)return;
+    if(/^modele/.test(h))col.n=j;
+    else if(h==="prix hors taxe")col.ht=j;
+    else if(h==="prix au concess")col.pc=j;
+    else if(h.indexOf("achat")>=0)col.pt=j;
+    else if(h.indexOf("custo")>=0)col.cu=j;
+    else if(h==="places")col.pl=j;
+    else if(h==="stockage")col.st=j;
+    else if(h==="carburant"||h==="categorie"||h==="type")col.f=j;
+    else if(h==="reservoir")col.r=j;
+    else if(h==="taxe echange")col.te=j;
+    else if(h==="taxe")col.tx=j;
+  });
+  if(col.n==null||col.ht==null)return null;
+  var out=[],skipped=0,seen={};
+  for(i=hi+1;i<rows.length;i++){
+    var r=rows[i],name=(r[col.n]||"").trim();
+    if(!name||nk(name)==="modele")continue;
+    var ht=num(r[col.ht]);
+    if(ht==null){skipped++;continue}
+    var tx=col.tx!=null?num(r[col.tx]):null;if(tx==null)tx=0.01;
+    var pc=col.pc!=null?num(r[col.pc]):null;if(pc==null)pc=ht*(1+tx);
+    var cu=col.cu!=null?num(r[col.cu]):null;if(cu==null)cu=0;
+    var pt=col.pt!=null?num(r[col.pt]):null;if(pt==null)pt=pc+cu;
+    var te=col.te!=null?num(r[col.te]):null;if(te==null)te=tiers(ht);
+    var rs=col.r!=null?String(r[col.r]||"").trim():"",m=rs.match(/([\d.,]+)\s*([A-Za-z]+)/);
+    var f=col.f!=null?String(r[col.f]||"").trim():"";if(key==="plane"||key==="heli")f="";
+    var v={n:name,c:key,ht:ht,pc:pc,cu:cu,pt:pt,pl:col.pl!=null?num(r[col.pl]):null,st:col.st!=null?num(r[col.st]):null,
+      f:f,r:m?parseFloat(m[1].replace(",",".")):null,ru:m?m[2]:null,tx:tx,te:te};
+    if(rs.indexOf("?")>=0)v.rq=1;
+    var k=key+"|"+name;seen[k]=(seen[k]||0);
+    v.im=IM[k]||undefined;if(!v.im)delete v.im;
+    out.push(v);
+  }
+  return {list:out,skipped:skipped};
+}
+function cellVal(s){
+  s=String(s==null?"":s).trim();
+  if(!s)return null;
+  if(/^x$/i.test(s))return "X";
+  if(/^[\d\s\u00a0\u202f.,$€]+$/.test(s)&&/\d/.test(s))return num(s);
+  return s;
+}
+function parseEmp(rows){
+  var hi=-1,i;
+  for(i=0;i<Math.min(rows.length,10)&&hi<0;i++){if(/^mairies?$/.test(nk(rows[i][0]))||/^mairies?$/.test(nk(rows[i][1]||"")))hi=i}
+  if(hi<0)return null;
+  var off=/^mairies?$/.test(nk(rows[hi][0]))?0:1,hdr=rows[hi].slice(off).map(function(s){return String(s).trim()});
+  while(hdr.length&&!hdr[hdr.length-1])hdr.pop();
+  var out=[];
+  for(i=hi+1;i<rows.length;i++){
+    var r=rows[i].slice(off),lab=String(r[0]||"").trim();
+    if(!/^niv/i.test(lab))continue;
+    var cells=[lab];for(var j=1;j<hdr.length;j++)cells.push(cellVal(r[j]));
+    out.push(cells);
+  }
+  return out.length?{cols:hdr,rows:out}:null;
+}
+function setLive(state,txt,tip){
+  var el=$("#live");el.className="live "+state;$("#liveTxt").textContent=txt;el.title=tip||"";
+}
+function loadLive(){
+  var jobs=CATS.map(function(c){
+    return fetch(gviz(c.sheet)).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+      .then(function(t){return parseVehicles(parseCSV(t),c.key)}).catch(function(){return null});
+  });
+  jobs.push(fetch(gviz("Emplacements")).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){return parseEmp(parseCSV(t))}).catch(function(){return null}));
+  Promise.all(jobs).then(function(res){
+    var emp=res.pop(),ok=0,skipped=0,fresh=[],byCat={};
+    V.forEach(function(v){(byCat[v.c]=byCat[v.c]||[]).push(v)});
+    CATS.forEach(function(c,i){
+      var r=res[i];
+      if(r&&r.list.length){ok++;skipped+=r.skipped;fresh=fresh.concat(r.list)}
+      else fresh=fresh.concat(byCat[c.key]||[]);
+    });
+    if(!ok){setLive("err","Copie intégrée du "+fmtDate(BUNDLED.built)+" : le tableau en direct n'est pas joignable.","Les prix affichés peuvent ne pas être à jour.");return}
+    V=fresh;
+    if(emp){EMP=emp;buildEmp()}
+    var cur=cveh?cveh.c+"|"+cveh.n:null;
+    cveh=null;if(cur){V.forEach(function(v){if(v.c+"|"+v.n===cur)cveh=v})}
+    fillFuel();fillList();setLead();render();calc();
+    var d=new Date(),hh=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+    setLive("on","Données en direct du Google Sheet ("+ok+"/"+CATS.length+" onglets lus, "+hh+")",
+      (ok<CATS.length?"Certains onglets n'ont pas pu être lus : la copie intégrée est utilisée pour eux. ":"")+(skipped?skipped+" ligne(s) ignorée(s) car le prix hors taxe n'est pas un nombre.":""));
+  });
+}
+function fmtDate(s){try{var p=String(s).split("-");return p[2]+"/"+p[1]+"/"+p[0]}catch(e){return ""}}
 })();
 </script>
 </body>
