@@ -281,11 +281,11 @@ dialog#lb{background:var(--surface);width:auto;max-width:min(96vw,1100px);paddin
 </style>
 <section class="view" id="v-cartes-grises" hidden>
   <h2 class="vt">Cartes grises et parkings</h2>
-  <p class="lead">Tarifs du portefeuille selon le niveau de la mairie, et barème des taxes appliquées aux véhicules.</p>
+  <p class="lead">Tarifs du portefeuille selon le nombre d'achats effectués (les améliorations s'achètent auprès du gouvernement), et barème des taxes appliquées aux véhicules.</p>
   <div class="egrid">
     <div>
       <div class="etw"><table id="etab"></table></div>
-      <p class="note">Tiret : aucun tarif à ce niveau.<br>* Valeurs théoriques, non vérifiées. Toute information est la bienvenue.</p>
+      <p class="note">Tiret : aucun tarif à cet achat.<br>* Valeurs théoriques, non vérifiées. Toute information est la bienvenue.</p>
     </div>
     <div class="panel">
       <h3>Taxes</h3>
@@ -601,10 +601,10 @@ $("#cNone").addEventListener("click",function(){$$(".crow select").forEach(funct
 /* ---------- cartes grises ---------- */
 function buildEmp(){
   var cols=EMP.cols;
-  var h='<thead><tr>'+cols.map(function(c,i){return '<th class="'+(i?"":"l")+'">'+esc(c==="Mairies"?"Niveau":c)+'</th>'}).join("")+'</tr></thead><tbody>';
+  var h='<thead><tr>'+cols.map(function(c,i){return '<th class="'+(i?"":"l")+'">'+esc(/^(mairies?|gouvernement)$/i.test(c)?"Achats effectués":c)+'</th>'}).join("")+'</tr></thead><tbody>';
   EMP.rows.forEach(function(r){
     h+='<tr>'+r.map(function(c,i){
-      if(i===0)return '<td>'+esc(c)+'</td>';
+      if(i===0)return '<td>'+esc(String(c).replace(/^niv\.?\s*/i,"Achat n° "))+'</td>';
       if(c==="X")return '<td class="x" title="Indisponible">✕</td>';
       if(c==null)return '<td class="na">—</td>';
       if(typeof c==="number")return '<td>'+fmt(c)+'</td>';
@@ -720,9 +720,9 @@ function cellVal(s){
 }
 function parseEmp(rows){
   var hi=-1,i;
-  for(i=0;i<Math.min(rows.length,10)&&hi<0;i++){if(/^mairies?$/.test(nk(rows[i][0]))||/^mairies?$/.test(nk(rows[i][1]||"")))hi=i}
+  for(i=0;i<Math.min(rows.length,10)&&hi<0;i++){if(/^(mairies?|gouvernement)$/.test(nk(rows[i][0]))||/^(mairies?|gouvernement)$/.test(nk(rows[i][1]||"")))hi=i}
   if(hi<0)return null;
-  var off=/^mairies?$/.test(nk(rows[hi][0]))?0:1,hdr=rows[hi].slice(off).map(function(s){return String(s).trim().replace(/^portefeuille\s+/i,"")});
+  var off=/^(mairies?|gouvernement)$/.test(nk(rows[hi][0]))?0:1,hdr=rows[hi].slice(off).map(function(s){return String(s).trim().replace(/^portefeuille\s+/i,"")});
   while(hdr.length&&!hdr[hdr.length-1])hdr.pop();
   var out=[];
   for(i=hi+1;i<rows.length;i++){
