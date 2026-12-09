@@ -166,7 +166,12 @@ dialog::backdrop{background:rgba(5,8,14,.62);backdrop-filter:blur(3px)}
 .dh{padding:18px 20px 16px;position:relative;background:linear-gradient(135deg,hsl(var(--h) 70% 50% / .32),hsl(var(--h) 70% 50% / .05))}
 .dh .bigw{width:200px;height:96px;color:hsl(var(--h) 75% 62%);float:right;margin:0 0 0 10px;position:relative;display:grid;place-items:center}
 .dh .bigw svg{width:150px;height:72px}
-.dh .bigw img.ph{padding:0}
+.dh .bigw img.ph{padding:0;cursor:zoom-in}
+.dh .bigw.has::after{content:"Agrandir";position:absolute;right:0;bottom:-4px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text);background:color-mix(in srgb,var(--surface) 80%,transparent);padding:1px 7px;border-radius:999px;pointer-events:none}
+dialog#lb{background:var(--surface);width:auto;max-width:min(96vw,1100px);padding:14px 14px 10px;text-align:center;overflow:hidden}
+#lb img{display:block;max-width:100%;max-height:calc(100vh - 150px);margin:0 auto;object-fit:contain;cursor:zoom-out}
+#lb .cap{font:700 22px/1.1 var(--display);text-transform:uppercase;margin:10px 0 2px}
+#lb .hint{font-size:12px;color:var(--muted)}
 .dh h3{margin:0;font:800 38px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
 .dh .pills{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .dx{position:absolute;right:10px;top:8px}
@@ -213,6 +218,7 @@ dialog::backdrop{background:rgba(5,8,14,.62);backdrop-filter:blur(3px)}
 </section>
 
 <dialog id="dlg" aria-label="Fiche véhicule"></dialog>
+<dialog id="lb" aria-label="Photo agrandie"><img id="lbImg" alt=""><div class="cap" id="lbCap"></div><div class="hint">Clique ou appuie sur Échap pour fermer</div></dialog>
 
 <!-- ============ CUSTO ============ -->
 <style>
@@ -451,17 +457,35 @@ function openDetail(v){
    +'<div class="acts"><button class="btn" type="button" data-dfav aria-pressed="'+!!favs[k]+'"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg>Favori</button>'
    +(nc?"":'<button class="btn pri" type="button" data-dcusto>Calculer la custo</button>')
    +'<button class="btn" type="button" data-dcopy>Copier la fiche</button></div><p class="note" id="dnote" aria-live="polite"></p></div>';
+  $$("img.ph",dlg).forEach(function(im){
+    im.setAttribute("tabindex","0");im.setAttribute("role","button");im.setAttribute("aria-label","Agrandir la photo de "+v.n);
+  });
   if(!dlg.open)dlg.showModal();
 }
+/* photo en grand */
+var lb=$("#lb");
+function bigURL(u){return u.replace(/scale-to-width-down\/\d+/,"scale-to-width-down/1600")}
+function openLB(small,name){
+  var img=$("#lbImg");img.src=small;img.alt=name;$("#lbCap").textContent=name;
+  if(!lb.open)lb.showModal();
+  var big=bigURL(small);
+  if(big!==small){var t=new Image();t.referrerPolicy="no-referrer";t.onload=function(){if(lb.open&&img.alt===name)img.src=big};t.src=big}
+}
+lb.addEventListener("click",function(){lb.close()});
 function sheetText(v){
   var c=CATBY[v.c];
   return v.n+" ("+c.label+")\nPrix concessionnaire : "+fmt(v.pc)+" (HT "+fmt(v.ht)+")"
    +(c.nocusto?"":"\nCusto complète : "+fmt(v.cu)+" | Achat + custo : "+fmt(v.pt))
    +"\nPlaces : "+(v.pl==null?"—":v.pl)+" | Stockage : "+(v.st==null?"—":v.st+" kg")+(v.f?" | "+v.f:"")+"\nTaxe d'échange : "+fmt(v.te);
 }
+dlg.addEventListener("keydown",function(e){
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("img.ph")){e.preventDefault();openLB(e.target.getAttribute("src"),openV.n)}
+});
 dlg.addEventListener("click",function(e){
   var t=e.target;
   if(t===dlg||t.closest("[data-close]")){dlg.close();return}
+  var pic=t.closest&&t.closest("img.ph");
+  if(pic&&openV){openLB(pic.getAttribute("src"),openV.n);return}
   if(t.closest("[data-dfav]")&&openV){var k=vkey(openV);if(favs[k])delete favs[k];else favs[k]=1;saveFavs();t.closest("[data-dfav]").setAttribute("aria-pressed",!!favs[k]);render()}
   if(t.closest("[data-dcusto]")&&openV){dlg.close();pickVehicle(openV);location.hash="#custo"}
   if(t.closest("[data-dcopy]")&&openV){
