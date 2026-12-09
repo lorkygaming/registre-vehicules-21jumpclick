@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registre Véhicules Los Santos</title>
+<meta name="claude:search" content="Catalogue interactif des véhicules d'un serveur GTA RP FiveM : voitures, motos, bateaux, avions, hélicoptères et vélos avec prix, taxes, places et stockage. Recherche, filtres, tri, fiche détail, calculateur de customisation et tarifs des cartes grises par niveau. Thème sombre ou clair.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan : registre d'immatriculation de nuit, fond encre bleutée, accent orange coucher de soleil, cartes à bandeau teinté par catégorie. Mise en page : barre haute collante, filtres, grille de cartes ou tableau. */
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --surface2:#e7ebf3; --text:#141926; --muted:#5d6679; --line:#d5dbe7;
+  --accent:#d9480f; --accent-ink:#ffffff; --teal:#0b7f74; --good:#1b7f3b; --warn:#a15c00;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --shadow:0 1px 2px rgba(20,25,38,.08),0 8px 24px rgba(20,25,38,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c0f15; --surface:#141923; --surface2:#1b2230; --text:#e9ecf3; --muted:#8e97ab; --line:#262e3f;
+  --accent:#ff7a3d; --accent-ink:#1a0c04; --teal:#3fd6c4; --good:#58d68d; --warn:#f0b34a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0c0f15; --surface:#141923; --surface2:#1b2230; --text:#e9ecf3; --muted:#8e97ab; --line:#262e3f;
+  --accent:#ff7a3d; --accent-ink:#1a0c04; --teal:#3fd6c4; --good:#58d68d; --warn:#f0b34a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); color-scheme:dark;}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.5 var(--body);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-car" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40v-6q0-4 5-5l14-3 14-10q3-2 7-2h22q5 0 8 3l12 9 17 3q6 1 6 6v5"/><path d="M6 40h17M37 40h48M99 40h15"/><path d="M42 20l-9 8h27V17M66 17v11h21l-9-10"/><circle cx="30" cy="41" r="7"/><circle cx="92" cy="41" r="7"/></g></symbol>
+    <symbol id="i-suv" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40v-9q0-4 4-5l9-2 6-11q2-4 6-4h48q4 0 6 3l9 12 13 3q6 1 6 6v7"/><path d="M6 40h16M38 40h46M100 40h14"/><path d="M33 24l5-8M44 14v12h19V14M70 14v12h22l-8-12"/><circle cx="30" cy="41" r="8"/><circle cx="92" cy="41" r="8"/></g></symbol>
+    <symbol id="i-van" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40V14q0-4 4-4h64v14h14q4 0 6 3l14 11v2"/><path d="M6 40h17M37 40h46M97 40h17"/><path d="M90 24v10h18M20 18h40v12H20z"/><circle cx="30" cy="41" r="7"/><circle cx="90" cy="41" r="7"/></g></symbol>
+    <symbol id="i-moto" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="38" r="12"/><circle cx="96" cy="38" r="12"/><path d="M24 38l22-17h20l12 17M46 21l-6-9h-10M66 21l6-9h14M50 30h18"/></g></symbol>
+    <symbol id="i-boat" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 34h104l-12 14H20z"/><path d="M38 34V22h30l12 12M58 22V8l18 14"/><path d="M4 52q8-4 16 0t16 0 16 0 16 0 16 0 16 0"/></g></symbol>
+    <symbol id="i-plane" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 30q0-6 8-6h70q22 0 28 6-6 6-28 6H18q-8 0-8-6z"/><path d="M62 24L48 6h10l24 18M62 36l-14 18h10l24-18M18 24l-6-10h8l8 10"/></g></symbol>
+    <symbol id="i-heli" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 32q0-12 18-12h22q16 0 16 12 0 10-16 10H46q-16 0-16-10z"/><path d="M86 30h26M112 22v14M16 12h84M58 12v8M32 50h50M44 42v8M70 42v8"/></g></symbol>
+    <symbol id="i-bike" viewBox="0 0 120 56"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="36" r="13"/><circle cx="92" cy="36" r="13"/><path d="M28 36l16-20h28l20 20M44 16l16 20H28M72 16h10M40 12h12"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1;margin-right:auto}
+.brand b{font:italic 800 26px/1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.brand b em{font-style:italic;color:var(--accent)}
+.brand span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs a{padding:6px 14px;border-radius:7px;color:var(--muted);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}
+.tabs a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.tabs a:not([aria-current]):hover{color:var(--text)}
+.iconbtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:grid;place-items:center}
+.iconbtn:hover{border-color:var(--accent)}
+@media (max-width:640px){.top-in{gap:10px}.tabs{order:3;width:100%;overflow-x:auto}}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+.view[hidden]{display:none}
+h2.vt{font:800 34px/1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:6px 0 4px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+</style>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><b>Los <em>Santos</em></b><span>Registre des véhicules</span></div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#catalogue" data-tab="catalogue">Catalogue</a>
+      <a href="#custo" data-tab="custo">Custo</a>
+      <a href="#cartes-grises" data-tab="cartes-grises">Cartes grises et parkings</a>
+    </nav>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Changer de thème" title="Changer de thème">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<!-- ============ CATALOGUE ============ -->
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}
+.chip{flex:none;display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap}
+.chip small{color:var(--muted);font-weight:500}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed="true"] small{color:inherit;opacity:.8}
+.chip.zero{opacity:.45}
+.bar{display:grid;grid-template-columns:minmax(200px,1.6fr) repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.fld input,.fld select{height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%;min-width:0}
+.fld input:focus,.fld select:focus{border-color:var(--accent)}
+.fld.search{grid-column:1/-1}
+@media (min-width:900px){.fld.search{grid-column:auto}}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 12px}
+.count{font-weight:600}
+.count span{color:var(--muted);font-weight:400}
+.sp{margin-left:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:7px 12px;cursor:pointer;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface2);color:var(--text);font-weight:600}
+.btn{height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.btn svg{width:16px;height:16px;fill:none}
+.btn[aria-pressed="true"] svg{fill:currentColor}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:14px}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .15s,border-color .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:var(--shadow)}
+.art{height:92px;display:grid;place-items:center;background:linear-gradient(135deg,hsl(var(--h) 70% 50% / .30),hsl(var(--h) 70% 50% / .06));color:hsl(var(--h) 75% 62%);position:relative}
+:root[data-theme="light"] .art{color:hsl(var(--h) 65% 34%)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .art{color:hsl(var(--h) 65% 34%)}}
+.art svg{width:118px;height:56px;transition:opacity .2s}
+.art{height:124px}
+.art img.ph,.bigw img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:22px 10px 8px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.art.has svg,.bigw.has svg{opacity:0}
+.tag,.fav{z-index:2}
+.tag{position:absolute;left:10px;top:9px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text);background:color-mix(in srgb,var(--surface) 80%,transparent);padding:2px 8px;border-radius:999px}
+.fav{position:absolute;right:6px;top:5px;width:30px;height:30px;border:0;background:none;cursor:pointer;color:var(--muted);display:grid;place-items:center;border-radius:8px}
+.fav svg{width:18px;height:18px;fill:none}
+.fav[aria-pressed="true"]{color:var(--accent)}
+.fav[aria-pressed="true"] svg{fill:currentColor}
+.fav:hover{color:var(--accent)}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.cn{font:700 22px/1.05 var(--display);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.price{font:800 26px/1 var(--display);color:var(--accent)}
+.price small{font:400 11px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:3px}
+.specs{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--muted);margin-top:auto;padding-top:4px}
+.specs b{color:var(--text);font-weight:600}
+.pill{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pill.el{color:var(--teal);border-color:color-mix(in srgb,var(--teal) 50%,transparent)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+thead th{position:sticky;top:0;background:var(--surface2);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;user-select:none}
+thead th:hover{color:var(--text)}
+thead th[aria-sort] {color:var(--accent)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--surface2)}
+td.nm{font-weight:600}
+td.mu,.mu{color:var(--muted)}
+.more{display:flex;justify-content:center;margin:22px 0}
+.empty{padding:50px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+/* fiche détail */
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);box-shadow:0 24px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(5,8,14,.62);backdrop-filter:blur(3px)}
+.dh{padding:18px 20px 16px;position:relative;background:linear-gradient(135deg,hsl(var(--h) 70% 50% / .32),hsl(var(--h) 70% 50% / .05))}
+.dh .bigw{width:200px;height:96px;color:hsl(var(--h) 75% 62%);float:right;margin:0 0 0 10px;position:relative;display:grid;place-items:center}
+.dh .bigw svg{width:150px;height:72px}
+.dh .bigw img.ph{padding:0}
+.dh h3{margin:0;font:800 38px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.dh .pills{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.dx{position:absolute;right:10px;top:8px}
+.db{padding:6px 20px 18px}
+.db h4{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv.hi b{color:var(--accent);font:800 24px/1 var(--display)}
+.kv span{color:var(--muted)}
+.kv b{font-weight:600;text-align:right}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+</style>
+<section class="view" id="v-catalogue" hidden>
+  <h2 class="vt">Catalogue</h2>
+  <p class="lead" id="lead">Chargement des véhicules…</p>
+  <div class="chips" id="chips" role="group" aria-label="Catégories"></div>
+  <div class="bar">
+    <div class="fld search"><label for="q">Rechercher</label><input id="q" type="search" placeholder="Nom du modèle, par exemple Sultan" autocomplete="off"></div>
+    <div class="fld"><label for="fuel">Carburant</label><select id="fuel"><option value="">Tous</option></select></div>
+    <div class="fld"><label for="pmin">Prix min ($)</label><input id="pmin" type="number" min="0" step="1000" inputmode="numeric" placeholder="0"></div>
+    <div class="fld"><label for="pmax">Prix max ($)</label><input id="pmax" type="number" min="0" step="1000" inputmode="numeric" placeholder="Illimité"></div>
+    <div class="fld"><label for="pl">Places min</label><select id="pl"><option value="0">Toutes</option><option value="2">2 et plus</option><option value="4">4 et plus</option><option value="6">6 et plus</option></select></div>
+    <div class="fld"><label for="stk">Stockage min</label><input id="stk" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
+    <div class="fld"><label for="sort">Trier par</label>
+      <select id="sort">
+        <option value="pc-asc">Prix croissant</option><option value="pc-desc">Prix décroissant</option>
+        <option value="n-asc">Nom A à Z</option><option value="n-desc">Nom Z à A</option>
+        <option value="pl-desc">Places</option><option value="st-desc">Stockage</option>
+        <option value="pt-asc">Achat + custo croissant</option><option value="te-asc">Taxe d'échange</option>
+      </select></div>
+  </div>
+  <div class="row">
+    <div class="count" id="count"></div>
+    <div class="sp"></div>
+    <button class="btn" id="favOnly" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg>Favoris <span id="favN" class="mu"></span></button>
+    <button class="btn" id="reset" type="button">Réinitialiser</button>
+    <div class="seg" role="group" aria-label="Affichage"><button type="button" id="vCards" aria-pressed="true">Cartes</button><button type="button" id="vTable" aria-pressed="false">Tableau</button></div>
+  </div>
+  <div id="list"></div>
+  <div class="more" id="more" hidden><button class="btn pri" id="moreBtn" type="button">Afficher plus</button></div>
+</section>
+
+<dialog id="dlg" aria-label="Fiche véhicule"></dialog>
+
+<!-- ============ CUSTO ============ -->
+<style>
+.cgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.cgrid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 10px;font:700 20px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.crow{display:grid;grid-template-columns:110px 1fr 1fr 96px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.crow.h{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}
+.crow select{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px;min-width:0;width:100%}
+.crow .amt{text-align:right;font-weight:600}
+.crow .amt.dn{color:var(--warn);font-weight:500;font-size:12px}
+@media (max-width:560px){.crow{grid-template-columns:1fr 1fr 80px}.crow>:first-child{grid-column:1/-1;font-weight:600}.crow.h>:nth-child(n+2){display:block}.crow.h>:first-child{display:none}}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0}
+.tot b{font:800 34px/1 var(--display);color:var(--accent)}
+.tot.sm b{font-size:22px;color:var(--text);font-weight:700}
+.ok{color:var(--good)}
+.warnbox{background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
+</style>
+<section class="view" id="v-custo" hidden>
+  <h2 class="vt">Calculateur de custo</h2>
+  <p class="lead">Indique le prix de base d'un véhicule, ce qui est déjà installé et ce que tu veux ajouter. Seule la différence est facturée.</p>
+  <div class="cgrid">
+    <div class="panel">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">
+        <div class="fld"><label for="cveh">Véhicule (facultatif)</label><input id="cveh" list="cvehList" placeholder="Tape un nom de modèle" autocomplete="off"><datalist id="cvehList"></datalist></div>
+        <div class="fld"><label for="cbase">Prix de base hors taxe ($)</label><input id="cbase" type="number" min="0" step="100" inputmode="numeric" value="10000"></div>
+      </div>
+      <div class="crow h"><div>Pièce</div><div>Déjà installé</div><div>Souhaité</div><div style="text-align:right">À payer</div></div>
+      <div id="crows"></div>
+      <div class="acts"><button class="btn" id="cMax" type="button">Custo complète</button><button class="btn" id="cNone" type="button">Tout à zéro</button></div>
+    </div>
+    <div class="panel" id="cres"></div>
+  </div>
+  <p class="note">Barème repris du fichier d'origine. Son total maximal est de 152 % du prix de base, alors que le catalogue affiche 147 % pour la plupart des catégories et 133 % pour les motos.</p>
+</section>
+
+<!-- ============ CARTES GRISES ============ -->
+<style>
+.egrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.egrid{grid-template-columns:1fr}}
+.etw{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.etw td.x{color:var(--muted);opacity:.7;text-align:center}
+.etw td.na{color:var(--muted);text-align:center}
+.etw td:first-child{font-weight:600}
+.etw thead th{cursor:default}
+.ts{width:100%}
+.ts td,.ts th{padding:8px 0}
+.ts th{position:static;background:none;cursor:default}
+</style>
+<section class="view" id="v-cartes-grises" hidden>
+  <h2 class="vt">Cartes grises et parkings</h2>
+  <p class="lead">Tarifs du portefeuille selon le niveau de la mairie, et barème des taxes appliquées aux véhicules.</p>
+  <div class="egrid">
+    <div>
+      <div class="etw"><table id="etab"></table></div>
+      <p class="note">✕ : indisponible à ce niveau (marqué X dans le fichier). Tiret : aucun tarif à ce niveau. L'astérisque est repris tel quel du fichier.</p>
+    </div>
+    <div class="panel">
+      <h3>Taxes</h3>
+      <div class="kv"><span>Taxe concessionnaire</span><b id="txC">1 %</b></div>
+      <h4 style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px">Taxe d'échange</h4>
+      <table class="ts"><tbody>
+        <tr><td>Jusqu'à 15 000 $</td><td class="r">500 $</td></tr>
+        <tr><td>De 15 001 à 50 000 $</td><td class="r">2 000 $</td></tr>
+        <tr><td>De 50 001 à 100 000 $</td><td class="r">5 000 $</td></tr>
+        <tr><td>Plus de 100 000 $</td><td class="r">10 000 $</td></tr>
+      </tbody></table>
+      <p class="note">Le seuil s'applique au prix hors taxe du véhicule.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{max-width:1280px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+footer p{margin:0;border-top:1px solid var(--line);padding-top:14px;max-width:80ch}
+</style>
+<footer><p>Données issues du fichier « Los Santos Data » : merci au créateur original, à Kyle pour sa reprise et son amélioration, et à Sora pour son édition. Les prix sont ceux du fichier et peuvent évoluer.</p></footer>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var fmt=function(n){return n==null||isNaN(n)?"—":Math.round(n).toLocaleString("fr-FR")+" $"};
+var norm=function(s){return String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()};
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+
+/* photos : on affiche l'icône tant que l'image n'est pas chargée, et on la garde si l'image échoue */
+document.addEventListener("load",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("ph"))t.parentElement.classList.add("has")},true);
+document.addEventListener("error",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("ph"))t.remove()},true);
+
+/* ---------- thème ---------- */
+var root=document.documentElement;
+var savedTheme=store("lsv-theme");
+if(savedTheme==="dark"||savedTheme==="light")root.setAttribute("data-theme",savedTheme);
+$("#themeBtn").addEventListener("click",function(){
+  var cur=root.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+  var next=cur==="dark"?"light":"dark";root.setAttribute("data-theme",next);store("lsv-theme",next);
+});
+
+/* ---------- onglets ---------- */
+var TABS=["catalogue","custo","cartes-grises"];
+function route(){
+  var h=(location.hash||"").replace("#","");if(TABS.indexOf(h)<0)h="catalogue";
+  TABS.forEach(function(t){$("#v-"+t).hidden=t!==h});
+  $$(".tabs a").forEach(function(a){if(a.dataset.tab===h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+}
+window.addEventListener("hashchange",route);route();
+
+/* ---------- données ---------- */
+var CATS=[],V=[],EMP=null,CATBY={};
+var HUE={compact:195,sedan:215,coupe:260,classic:35,sport:350,super:300,suv:150,moto:20,offroad:95,muscle:5,van:55,boat:200,plane:230,heli:170,bike:120};
+var ICON={compact:"car",sedan:"car",coupe:"car",classic:"car",sport:"car",super:"car",muscle:"car",suv:"suv",offroad:"suv",van:"van",moto:"moto",boat:"boat",plane:"plane",heli:"heli",bike:"bike"};
+var imgTag=function(v){return v.im?'<img class="ph" alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(v.im)+'">':''};
+var icon=function(c,cls){return '<svg class="'+(cls||"")+'" viewBox="0 0 120 56" aria-hidden="true"><use href="#i-'+ICON[c]+'"/></svg>'};
+var vkey=function(v){return v.c+"|"+v.n+"|"+v.ht};
+var favs={};try{(JSON.parse(store("lsv-fav")||"[]")||[]).forEach(function(k){favs[k]=1})}catch(e){}
+function saveFavs(){store("lsv-fav",JSON.stringify(Object.keys(favs)))}
+
+fetch("data.json").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+  CATS=d.cats;V=d.vehicles;EMP=d.emplacements;CATS.forEach(function(c){CATBY[c.key]=c});
+  init();
+}).catch(function(){
+  $("#lead").textContent="Impossible de charger les données (data.json). Vérifie que le fichier est bien placé à côté de la page.";
+});
+
+/* ---------- catalogue ---------- */
+var S={q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",view:"cards",fav:false,shown:60};
+var PAGE=60;
+function matchBase(v){
+  if(S.q){var t=norm(v.n+" "+CATBY[v.c].label);if(t.indexOf(norm(S.q))<0)return false}
+  if(S.fuel&&v.f!==S.fuel)return false;
+  if(S.min!=null&&v.pc<S.min)return false;
+  if(S.max!=null&&v.pc>S.max)return false;
+  if(S.pl&&(v.pl==null||v.pl<S.pl))return false;
+  if(S.stk&&(v.st==null||v.st<S.stk))return false;
+  if(S.fav&&!favs[vkey(v)])return false;
+  return true;
+}
+function sorted(list){
+  var p=S.sort.split("-"),k=p[0],dir=p[1]==="asc"?1:-1;
+  return list.slice().sort(function(a,b){
+    var x=a[k],y=b[k];
+    if(typeof x==="string"||typeof y==="string")return dir*String(x||"").localeCompare(String(y||""),"fr");
+    if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+    return x===y?a.n.localeCompare(b.n,"fr"):dir*(x-y);
+  });
+}
+function renderChips(base){
+  var counts={};base.forEach(function(v){counts[v.c]=(counts[v.c]||0)+1});
+  var html='<button class="chip" type="button" data-cat="all" aria-pressed="'+(S.cat==="all")+'">Toutes <small>'+base.length+'</small></button>';
+  CATS.forEach(function(c){var n=counts[c.key]||0;
+    html+='<button class="chip'+(n?"":" zero")+'" type="button" data-cat="'+c.key+'" aria-pressed="'+(S.cat===c.key)+'">'+esc(c.label)+' <small>'+n+'</small></button>'});
+  $("#chips").innerHTML=html;
+}
+function cardHTML(v,i){
+  var k=vkey(v),el=v.f==="Electrique";
+  var res=v.r?(v.rq?"?":v.r+" "+v.ru):null;
+  return '<div class="card" role="button" tabindex="0" data-i="'+i+'" style="--h:'+HUE[v.c]+'">'
+   +'<div class="art">'+icon(v.c)+imgTag(v)+'<span class="tag">'+esc(CATBY[v.c].label)+'</span>'
+   +'<button class="fav" type="button" data-fav="'+esc(k)+'" aria-pressed="'+!!favs[k]+'" aria-label="Favori"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></button></div>'
+   +'<div class="cb"><div class="cn">'+esc(v.n)+'</div>'
+   +'<div class="price"><small>Prix concessionnaire</small>'+fmt(v.pc)+'</div>'
+   +'<div class="specs"><span><b>'+(v.pl==null?"—":v.pl)+'</b> place'+(v.pl>1?"s":"")+'</span>'
+   +(v.st!=null?'<span><b>'+v.st+'</b> kg</span>':'')
+   +(res?'<span><b>'+esc(res)+'</b></span>':'')
+   +(v.f?'<span class="pill'+(el?' el':'')+'">'+esc(v.f)+'</span>':'')+'</div></div></div>';
+}
+var COLS=[["n","Modèle","l"],["c","Catégorie","l"],["ht","Prix HT"],["pc","Concession"],["cu","Custo 100 %"],["pt","Achat + custo"],["pl","Places"],["st","Stockage"],["f","Carburant","l"],["te","Taxe d'échange"]];
+function tableHTML(list){
+  var p=S.sort.split("-");
+  var h='<div class="tw"><table><thead><tr>'+COLS.map(function(c){
+    var on=p[0]===c[0];return '<th data-sort="'+c[0]+'" class="'+(c[2]||"")+'"'+(on?' aria-sort="'+(p[1]==="asc"?"ascending":"descending")+'"':"")+'>'+c[1]+(on?(p[1]==="asc"?" ▲":" ▼"):"")+'</th>'}).join("")+'</tr></thead><tbody>';
+  list.forEach(function(v,i){
+    var nc=CATBY[v.c].nocusto;
+    h+='<tr data-i="'+i+'"><td class="nm">'+esc(v.n)+'</td><td class="l mu">'+esc(CATBY[v.c].label)+'</td><td>'+fmt(v.ht)+'</td><td><b>'+fmt(v.pc)+'</b></td>'
+     +'<td class="mu">'+(nc?"—":fmt(v.cu))+'</td><td>'+(nc?"—":fmt(v.pt))+'</td><td>'+(v.pl==null?"—":v.pl)+'</td><td>'+(v.st==null?"—":v.st)+'</td><td class="l">'+esc(v.f||"—")+'</td><td class="mu">'+fmt(v.te)+'</td></tr>'});
+  return h+'</tbody></table></div>';
+}
+var CUR=[];
+function render(){
+  var base=V.filter(matchBase);
+  renderChips(base);
+  var list=S.cat==="all"?base:base.filter(function(v){return v.c===S.cat});
+  CUR=sorted(list);
+  $("#count").innerHTML=CUR.length+' véhicule'+(CUR.length>1?"s":"")+' <span>sur '+V.length+'</span>';
+  var n=Object.keys(favs).length;$("#favN").textContent=n?"("+n+")":"";
+  var shown=CUR.slice(0,S.shown);
+  if(!CUR.length)$("#list").innerHTML='<div class="empty">Aucun véhicule ne correspond à ces filtres.</div>';
+  else if(S.view==="cards")$("#list").innerHTML='<div class="grid">'+shown.map(cardHTML).join("")+'</div>';
+  else $("#list").innerHTML=tableHTML(shown);
+  $("#more").hidden=CUR.length<=S.shown;
+  $("#moreBtn").textContent="Afficher plus ("+Math.min(PAGE,CUR.length-S.shown)+" sur "+(CUR.length-S.shown)+" restants)";
+  $("#vCards").setAttribute("aria-pressed",S.view==="cards");$("#vTable").setAttribute("aria-pressed",S.view==="table");
+}
+function setS(patch){Object.keys(patch).forEach(function(k){S[k]=patch[k]});S.shown=PAGE;render()}
+
+/* fiche détail */
+var dlg=$("#dlg"),openV=null;
+function kv(a,b,cls){return '<div class="kv '+(cls||"")+'"><span>'+a+'</span><b>'+b+'</b></div>'}
+function openDetail(v){
+  openV=v;var c=CATBY[v.c],k=vkey(v),nc=c.nocusto,res=v.r?(v.rq?"Inconnu":v.r+" "+v.ru):"—";
+  var taxe=v.pc-v.ht;
+  dlg.style.setProperty("--h",HUE[v.c]);
+  dlg.innerHTML='<div class="dh"><div class="bigw">'+icon(v.c)+imgTag(v)+'</div>'+'<button class="iconbtn dx" type="button" data-close aria-label="Fermer">✕</button>'
+   +'<h3>'+esc(v.n)+'</h3><div class="pills"><span class="pill">'+esc(c.label)+'</span>'+(v.f?'<span class="pill'+(v.f==="Electrique"?" el":"")+'">'+esc(v.f)+'</span>':"")+'</div><div style="clear:both"></div></div>'
+   +'<div class="db"><h4>Prix</h4>'
+   +kv("Prix hors taxe",fmt(v.ht))+kv("Taxe concessionnaire ("+Math.round((v.tx||0)*100)+" %)",fmt(taxe))
+   +kv("Prix concessionnaire",fmt(v.pc),"hi")
+   +(nc?kv("Custo","Non disponible"):kv("Custo complète",fmt(v.cu))+kv("Achat + custo complète",fmt(v.pt)))
+   +kv("Taxe d'échange",fmt(v.te))
+   +'<h4>Caractéristiques</h4>'+kv("Places",v.pl==null?"—":v.pl)+kv("Stockage",v.st==null?"—":v.st+" kg")+kv("Réservoir",esc(res))
+   +'<div class="acts"><button class="btn" type="button" data-dfav aria-pressed="'+!!favs[k]+'"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg>Favori</button>'
+   +(nc?"":'<button class="btn pri" type="button" data-dcusto>Calculer la custo</button>')
+   +'<button class="btn" type="button" data-dcopy>Copier la fiche</button></div><p class="note" id="dnote" aria-live="polite"></p></div>';
+  if(!dlg.open)dlg.showModal();
+}
+function sheetText(v){
+  var c=CATBY[v.c];
+  return v.n+" ("+c.label+")\nPrix concessionnaire : "+fmt(v.pc)+" (HT "+fmt(v.ht)+")"
+   +(c.nocusto?"":"\nCusto complète : "+fmt(v.cu)+" | Achat + custo : "+fmt(v.pt))
+   +"\nPlaces : "+(v.pl==null?"—":v.pl)+" | Stockage : "+(v.st==null?"—":v.st+" kg")+(v.f?" | "+v.f:"")+"\nTaxe d'échange : "+fmt(v.te);
+}
+dlg.addEventListener("click",function(e){
+  var t=e.target;
+  if(t===dlg||t.closest("[data-close]")){dlg.close();return}
+  if(t.closest("[data-dfav]")&&openV){var k=vkey(openV);if(favs[k])delete favs[k];else favs[k]=1;saveFavs();t.closest("[data-dfav]").setAttribute("aria-pressed",!!favs[k]);render()}
+  if(t.closest("[data-dcusto]")&&openV){dlg.close();pickVehicle(openV);location.hash="#custo"}
+  if(t.closest("[data-dcopy]")&&openV){
+    var note=$("#dnote"),txt=sheetText(openV);
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){note.textContent="Fiche copiée."},function(){note.textContent="Copie impossible ici. Sélectionne le texte à la main.";});
+  }
+});
+$("#list").addEventListener("click",function(e){
+  var f=e.target.closest("[data-fav]");
+  if(f){e.stopPropagation();var k=f.dataset.fav;if(favs[k])delete favs[k];else favs[k]=1;saveFavs();render();return}
+  var th=e.target.closest("th[data-sort]");
+  if(th){var key=th.dataset.sort,p=S.sort.split("-");var dir=p[0]===key&&p[1]==="asc"?"desc":"asc";
+    if(key==="c"){return}$("#sort").value="";setS({sort:key+"-"+dir});return}
+  var el=e.target.closest("[data-i]");if(el)openDetail(CUR[+el.dataset.i]);
+});
+$("#list").addEventListener("keydown",function(e){
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();openDetail(CUR[+e.target.dataset.i])}
+});
+$("#chips").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)setS({cat:b.dataset.cat})});
+var numOrNull=function(v){return v===""?null:Math.max(0,+v)};
+$("#q").addEventListener("input",function(e){setS({q:e.target.value.trim()})});
+$("#fuel").addEventListener("change",function(e){setS({fuel:e.target.value})});
+$("#pmin").addEventListener("input",function(e){setS({min:numOrNull(e.target.value)})});
+$("#pmax").addEventListener("input",function(e){setS({max:numOrNull(e.target.value)})});
+$("#pl").addEventListener("change",function(e){setS({pl:+e.target.value})});
+$("#stk").addEventListener("input",function(e){setS({stk:+e.target.value||0})});
+$("#sort").addEventListener("change",function(e){setS({sort:e.target.value})});
+$("#favOnly").addEventListener("click",function(e){var on=!S.fav;e.currentTarget.setAttribute("aria-pressed",on);setS({fav:on})});
+$("#vCards").addEventListener("click",function(){setS({view:"cards"})});
+$("#vTable").addEventListener("click",function(){setS({view:"table"})});
+$("#moreBtn").addEventListener("click",function(){S.shown+=PAGE;render()});
+$("#reset").addEventListener("click",function(){
+  ["q","pmin","pmax","stk"].forEach(function(id){$("#"+id).value=""});$("#fuel").value="";$("#pl").value="0";$("#sort").value="pc-asc";
+  $("#favOnly").setAttribute("aria-pressed","false");
+  setS({q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",fav:false});
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!dlg.open){e.preventDefault();location.hash="#catalogue";$("#q").focus()}
+});
+
+/* ---------- custo ---------- */
+var PARTS=[
+ {k:"Moteur",lv:[0,.10,.15,.20,.25]},
+ {k:"Frein",lv:[0,.05,.08,.11]},
+ {k:"Transmission",lv:[0,.15,.20,.25,.30]},
+ {k:"Turbo",lv:[0,.40],names:["Sans turbo","Turbo"]},
+ {k:"Blindage",lv:[0,.12,.17,.22,.27,.32]},
+ {k:"Suspension",lv:[0,.05,.08,.11,.14,.14]}];
+var cveh=null;
+function optsHTML(p,sel){return p.lv.map(function(x,i){
+  var lab=p.names?p.names[i]+(x?" (+"+Math.round(x*100)+" %)":""):p.k+" "+i+(x?" (+"+Math.round(x*100)+" %)":"");
+  return '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+lab+'</option>'}).join("")}
+function buildCusto(){
+  $("#crows").innerHTML=PARTS.map(function(p,j){
+    return '<div class="crow" data-j="'+j+'"><div>'+p.k+'</div><select aria-label="'+p.k+' déjà installé" data-r="cur">'+optsHTML(p,0)+'</select>'
+     +'<select aria-label="'+p.k+' souhaité" data-r="des">'+optsHTML(p,p.lv.length-1)+'</select><div class="amt" data-amt></div></div>'}).join("");
+  $("#cveh").value="";
+  $("#cvehList").innerHTML=V.map(function(v){return '<option value="'+esc(v.n+" · "+CATBY[v.c].label+" · "+fmt(v.pc))+'"></option>'}).join("");
+  calc();
+}
+function calc(){
+  var base=Math.max(0,+$("#cbase").value||0),sum=0,exist=0,down=false;
+  $$(".crow[data-j]").forEach(function(r){
+    var p=PARTS[+r.dataset.j],c=+$("[data-r=cur]",r).value,d=+$("[data-r=des]",r).value;
+    var diff=p.lv[d]-p.lv[c],a=$("[data-amt]",r);exist+=p.lv[c]*base;
+    if(diff<0){a.textContent="Déjà mieux";a.className="amt dn";down=true}
+    else{a.textContent=diff?fmt(diff*base):"—";a.className="amt";sum+=diff*base}
+  });
+  var h='<h3>Résumé</h3><div class="tot"><span>À payer pour la custo</span><b>'+fmt(sum)+'</b></div>'
+   +'<div class="tot sm"><span>Valeur de la custo déjà installée</span><b>'+fmt(exist)+'</b></div>';
+  if(cveh){
+    if(CATBY[cveh.c].nocusto)h+='<div class="warnbox">Cette catégorie n\'a pas de custo dans le fichier.</div>';
+    h+='<div class="tot sm"><span>'+esc(cveh.n)+' au concessionnaire</span><b>'+fmt(cveh.pc)+'</b></div>'
+     +'<div class="tot"><span>Total achat + custo</span><b>'+fmt(cveh.pc+sum)+'</b></div>';
+  }
+  if(down)h+='<div class="warnbox">Une pièce souhaitée est inférieure à celle déjà installée : elle n\'est pas facturée.</div>';
+  $("#cres").innerHTML=h;
+}
+function pickVehicle(v){
+  cveh=v;$("#cbase").value=Math.round(v.ht);
+  $("#cveh").value=v.n+" · "+CATBY[v.c].label+" · "+fmt(v.pc);calc();
+}
+$("#cveh").addEventListener("input",function(e){
+  var val=e.target.value,hit=V.filter(function(v){return v.n+" · "+CATBY[v.c].label+" · "+fmt(v.pc)===val})[0];
+  if(hit)pickVehicle(hit);else if(!val){cveh=null;calc()}
+});
+$("#cbase").addEventListener("input",function(){cveh=null;calc()});
+$("#crows").addEventListener("change",calc);
+$("#cMax").addEventListener("click",function(){$$(".crow[data-j]").forEach(function(r){var p=PARTS[+r.dataset.j];$("[data-r=des]",r).value=p.lv.length-1});calc()});
+$("#cNone").addEventListener("click",function(){$$(".crow select").forEach(function(s){s.value=0});calc()});
+
+/* ---------- cartes grises ---------- */
+function buildEmp(){
+  var cols=EMP.cols;
+  var h='<thead><tr>'+cols.map(function(c,i){return '<th class="'+(i?"":"l")+'">'+esc(c==="Mairies"?"Niveau":c)+'</th>'}).join("")+'</tr></thead><tbody>';
+  EMP.rows.forEach(function(r){
+    h+='<tr>'+r.map(function(c,i){
+      if(i===0)return '<td>'+esc(c)+'</td>';
+      if(c==="X")return '<td class="x" title="Indisponible">✕</td>';
+      if(c==null)return '<td class="na">—</td>';
+      if(typeof c==="number")return '<td>'+fmt(c)+'</td>';
+      return '<td>'+esc(String(c).replace(/\$/g," $"))+'</td>';
+    }).join("")+'</tr>'});
+  $("#etab").innerHTML=h+'</tbody>';
+}
+
+function init(){
+  var fuels={};V.forEach(function(v){if(v.f)fuels[v.f]=1});
+  $("#fuel").innerHTML='<option value="">Tous</option>'+Object.keys(fuels).sort().map(function(f){return '<option>'+esc(f)+'</option>'}).join("");
+  $("#lead").textContent=V.length+" véhicules dans "+CATS.length+" catégories. Clique sur une carte pour voir le détail des prix.";
+  render();buildCusto();buildEmp();
+}
+})();
+</script>
+</body>
+</html>
