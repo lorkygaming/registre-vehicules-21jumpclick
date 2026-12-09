@@ -260,11 +260,13 @@ dialog#lb{background:var(--surface);width:auto;max-width:min(96vw,1100px);paddin
 <style>
 .egrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:16px;align-items:start}
 @media (max-width:860px){.egrid{grid-template-columns:1fr}}
-.etw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.etw{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .etw td.x{color:var(--muted);opacity:.7;text-align:center}
 .etw td.na{color:var(--muted);text-align:center}
 .etw td:first-child{font-weight:600}
-.etw thead th{cursor:default}
+.etw thead th{cursor:default;white-space:normal;line-height:1.25;vertical-align:bottom}
+.etw th,.etw td{padding:9px 10px}
+.etw table{table-layout:auto}
 .ts{width:100%}
 .ts td,.ts th{padding:8px 0}
 .ts th{position:static;background:none;cursor:default}
@@ -611,6 +613,15 @@ function init(){
 /* ---------- lecture en direct du Google Sheet ---------- */
 var SHEET_ID="1o0jfyFd1VQE8UE1b_5XsgrYHf2xzNK_CqspKARVs_KQ";
 var SHEET_EDIT="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit";
+var EMP_EXPORT="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/export?format=csv&gid=1065936636";
+/* le mode de secours de Google perd les cellules texte (X, astérisque) dans une colonne de nombres : on les reprend de la copie intégrée */
+function mergeEmp(live,base){
+  if(!live||!base)return live;
+  var by={};base.rows.forEach(function(r){by[r[0]]=r});
+  live.rows.forEach(function(r){var b=by[r[0]];if(!b)return;
+    for(var j=1;j<r.length;j++){if(r[j]==null&&typeof b[j]==="string")r[j]=b[j]}});
+  return live;
+}
 var gviz=function(name){return "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(name)};
 var BUNDLED={},DATA0=null,IM={};
 function parseCSV(t){
@@ -694,7 +705,7 @@ function parseEmp(rows){
   var hi=-1,i;
   for(i=0;i<Math.min(rows.length,10)&&hi<0;i++){if(/^mairies?$/.test(nk(rows[i][0]))||/^mairies?$/.test(nk(rows[i][1]||"")))hi=i}
   if(hi<0)return null;
-  var off=/^mairies?$/.test(nk(rows[hi][0]))?0:1,hdr=rows[hi].slice(off).map(function(s){return String(s).trim()});
+  var off=/^mairies?$/.test(nk(rows[hi][0]))?0:1,hdr=rows[hi].slice(off).map(function(s){return String(s).trim().replace(/^portefeuille\s+/i,"")});
   while(hdr.length&&!hdr[hdr.length-1])hdr.pop();
   var out=[];
   for(i=hi+1;i<rows.length;i++){
@@ -713,7 +724,12 @@ function loadLive(){
     return fetch(gviz(c.sheet)).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
       .then(function(t){return parseVehicles(parseCSV(t),c.key)}).catch(function(){return null});
   });
-  jobs.push(fetch(gviz("Emplacements")).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){return parseEmp(parseCSV(t))}).catch(function(){return null}));
+  jobs.push(
+    fetch(EMP_EXPORT).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){return parseEmp(parseCSV(t))}).catch(function(){return null})
+    .then(function(e){
+      if(e)return e;
+      return fetch(gviz("Emplacements")).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){return mergeEmp(parseEmp(parseCSV(t)),EMP)}).catch(function(){return null});
+    }));
   Promise.all(jobs).then(function(res){
     var emp=res.pop(),ok=0,skipped=0,fresh=[],byCat={};
     V.forEach(function(v){(byCat[v.c]=byCat[v.c]||[]).push(v)});
