@@ -348,6 +348,7 @@ var emb=document.getElementById("embedded-data");
 var S={q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",view:"cards",fav:false,nw:false,shown:60};
 var NEW_DAYS=30;
 function isNew(v){
+  if(v.nw!=null)return v.nw===true;
   if(!v.ad)return false;
   var p=v.ad.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),days=(Date.now()-d.getTime())/864e5;
   return days>=-1&&days<=NEW_DAYS;
@@ -440,7 +441,7 @@ function openDetail(v){
   var taxe=v.pc-v.ht;
   dlg.style.setProperty("--h",HUE[v.c]);
   dlg.innerHTML='<div class="dh"><div class="bigw">'+icon(v.c)+imgTag(v)+'</div>'+'<button class="iconbtn dx" type="button" data-close aria-label="Fermer">✕</button>'
-   +'<h3>'+esc(v.n)+'</h3><div class="pills"><span class="pill">'+esc(c.label)+'</span>'+(isNew(v)?'<span class="pill nw">Nouveau ! Ajouté le '+fmtD(v.ad)+'</span>':'')+(v.f?'<span class="pill'+(v.f==="Electrique"?" el":"")+'">'+esc(v.f)+'</span>':"")+'</div><div style="clear:both"></div></div>'
+   +'<h3>'+esc(v.n)+'</h3><div class="pills"><span class="pill">'+esc(c.label)+'</span>'+(isNew(v)?'<span class="pill nw">Nouveau !'+(v.ad?' Ajouté le '+fmtD(v.ad):'')+'</span>':'')+(v.f?'<span class="pill'+(v.f==="Electrique"?" el":"")+'">'+esc(v.f)+'</span>':"")+'</div><div style="clear:both"></div></div>'
    +'<div class="db"><h4>Prix</h4>'
    +kv("Prix hors taxe",fmt(v.ht))+kv("Taxe concessionnaire ("+Math.round((v.tx||0)*100)+" %)",fmt(taxe))
    +kv("Prix concessionnaire",fmt(v.pc),"hi")
@@ -630,6 +631,7 @@ function parseVehicles(rows,key){
     else if(h==="reservoir")col.r=j;
     else if(h==="taxe echange")col.te=j;
     else if(h==="taxe")col.tx=j;
+    else if(/^nouveau/.test(h))col.nw=j;
     else if(/^(date( ?d.?ajout)?|date ajout|ajoute( le)?|ajout)$/.test(h))col.ad=j;
   });
   if(col.n==null||col.ht==null)return null;
@@ -650,6 +652,7 @@ function parseVehicles(rows,key){
       f:f,r:m?parseFloat(m[1].replace(",",".")):null,ru:m?m[2]:null,tx:tx,te:te};
     if(rs.indexOf("?")>=0)v.rq=1;
     if(col.ad!=null){var dd=pdate(r[col.ad]);if(dd)v.ad=dd}
+    if(col.nw!=null)v.nw=/^(true|vrai|oui|x|1|✓)$/i.test(String(r[col.nw]||"").trim());
     var k=key+"|"+name;seen[k]=(seen[k]||0);
     v.im=IM[k]||undefined;if(!v.im)delete v.im;
     out.push(v);
