@@ -129,7 +129,10 @@ h2.vt{font:800 34px/1 var(--display);text-transform:uppercase;letter-spacing:.01
 .art{height:124px}
 .art img.ph,.bigw img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:22px 10px 8px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 .art.has svg,.bigw.has svg{opacity:0}
-.tag,.fav{z-index:2}
+.tag,.fav,.new{z-index:2}
+.new{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);padding:2px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.nb{display:inline-block;margin-left:8px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);padding:1px 7px;border-radius:999px;vertical-align:middle}
+.pill.nw{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .tag{position:absolute;left:10px;top:9px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text);background:color-mix(in srgb,var(--surface) 80%,transparent);padding:2px 8px;border-radius:999px}
 .fav{position:absolute;right:6px;top:5px;width:30px;height:30px;border:0;background:none;cursor:pointer;color:var(--muted);display:grid;place-items:center;border-radius:8px}
 .fav svg{width:18px;height:18px;fill:none}
@@ -194,12 +197,13 @@ dialog::backdrop{background:rgba(5,8,14,.62);backdrop-filter:blur(3px)}
         <option value="pc-asc">Prix croissant</option><option value="pc-desc">Prix décroissant</option>
         <option value="n-asc">Nom A à Z</option><option value="n-desc">Nom Z à A</option>
         <option value="pl-desc">Places</option><option value="st-desc">Stockage</option>
-        <option value="pt-asc">Achat + custo croissant</option><option value="te-asc">Taxe d'échange</option>
+        <option value="pt-asc">Achat + custo croissant</option><option value="te-asc">Taxe d'échange</option><option value="ad-desc">Ajouts récents</option>
       </select></div>
   </div>
   <div class="row">
     <div class="count" id="count"></div>
     <div class="sp"></div>
+    <button class="btn" id="newOnly" type="button" aria-pressed="false" hidden>Nouveautés <span id="newN" class="mu"></span></button>
     <button class="btn" id="favOnly" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg>Favoris <span id="favN" class="mu"></span></button>
     <button class="btn" id="reset" type="button">Réinitialiser</button>
     <div class="seg" role="group" aria-label="Affichage"><button type="button" id="vCards" aria-pressed="true">Cartes</button><button type="button" id="vTable" aria-pressed="false">Tableau</button></div>
@@ -341,7 +345,22 @@ var emb=document.getElementById("embedded-data");
 });
 
 /* ---------- catalogue ---------- */
-var S={q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",view:"cards",fav:false,shown:60};
+var S={q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",view:"cards",fav:false,nw:false,shown:60};
+var NEW_DAYS=30;
+function isNew(v){
+  if(!v.ad)return false;
+  var p=v.ad.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),days=(Date.now()-d.getTime())/864e5;
+  return days>=-1&&days<=NEW_DAYS;
+}
+function pdate(s){
+  s=String(s==null?"":s).trim();var m,y,mo,d;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))){y=+m[1];mo=+m[2];d=+m[3]}
+  else if((m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/))){d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000}
+  else return null;
+  if(mo<1||mo>12||d<1||d>31)return null;
+  return y+"-"+("0"+mo).slice(-2)+"-"+("0"+d).slice(-2);
+}
+var fmtD=function(iso){var p=iso.split("-");return p[2]+"/"+p[1]+"/"+p[0]};
 var PAGE=60;
 function matchBase(v){
   if(S.q){var t=norm(v.n+" "+CATBY[v.c].label);if(t.indexOf(norm(S.q))<0)return false}
@@ -351,6 +370,7 @@ function matchBase(v){
   if(S.pl&&(v.pl==null||v.pl<S.pl))return false;
   if(S.stk&&(v.st==null||v.st<S.stk))return false;
   if(S.fav&&!favs[vkey(v)])return false;
+  if(S.nw&&!isNew(v))return false;
   return true;
 }
 function sorted(list){
@@ -373,7 +393,7 @@ function cardHTML(v,i){
   var k=vkey(v),el=v.f==="Electrique";
   var res=v.r?(v.rq?"?":v.r+" "+v.ru):null;
   return '<div class="card" role="button" tabindex="0" data-i="'+i+'" style="--h:'+HUE[v.c]+'">'
-   +'<div class="art">'+icon(v.c)+imgTag(v)+'<span class="tag">'+esc(CATBY[v.c].label)+'</span>'
+   +'<div class="art">'+icon(v.c)+imgTag(v)+'<span class="tag">'+esc(CATBY[v.c].label)+'</span>'+(isNew(v)?'<span class="new">Nouveau !</span>':'')
    +'<button class="fav" type="button" data-fav="'+esc(k)+'" aria-pressed="'+!!favs[k]+'" aria-label="Favori"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></button></div>'
    +'<div class="cb"><div class="cn">'+esc(v.n)+'</div>'
    +'<div class="price"><small>Prix concessionnaire</small>'+fmt(v.pc)+'</div>'
@@ -389,7 +409,7 @@ function tableHTML(list){
     var on=p[0]===c[0];return '<th data-sort="'+c[0]+'" class="'+(c[2]||"")+'"'+(on?' aria-sort="'+(p[1]==="asc"?"ascending":"descending")+'"':"")+'>'+c[1]+(on?(p[1]==="asc"?" ▲":" ▼"):"")+'</th>'}).join("")+'</tr></thead><tbody>';
   list.forEach(function(v,i){
     var nc=CATBY[v.c].nocusto;
-    h+='<tr data-i="'+i+'"><td class="nm">'+esc(v.n)+'</td><td class="l mu">'+esc(CATBY[v.c].label)+'</td><td>'+fmt(v.ht)+'</td><td><b>'+fmt(v.pc)+'</b></td>'
+    h+='<tr data-i="'+i+'"><td class="nm">'+esc(v.n)+(isNew(v)?'<span class="nb">Nouveau !</span>':'')+'</td><td class="l mu">'+esc(CATBY[v.c].label)+'</td><td>'+fmt(v.ht)+'</td><td><b>'+fmt(v.pc)+'</b></td>'
      +'<td class="mu">'+(nc?"—":fmt(v.cu))+'</td><td>'+(nc?"—":fmt(v.pt))+'</td><td>'+(v.pl==null?"—":v.pl)+'</td><td>'+(v.st==null?"—":v.st)+'</td><td class="l">'+esc(v.f||"—")+'</td><td class="mu">'+fmt(v.te)+'</td></tr>'});
   return h+'</tbody></table></div>';
 }
@@ -401,6 +421,7 @@ function render(){
   CUR=sorted(list);
   $("#count").innerHTML=CUR.length+' véhicule'+(CUR.length>1?"s":"")+' <span>sur '+V.length+'</span>';
   var n=Object.keys(favs).length;$("#favN").textContent=n?"("+n+")":"";
+  var nn=V.filter(isNew).length;$("#newOnly").hidden=!nn&&!S.nw;$("#newN").textContent=nn?"("+nn+")":"";
   var shown=CUR.slice(0,S.shown);
   if(!CUR.length)$("#list").innerHTML='<div class="empty">Aucun véhicule ne correspond à ces filtres.</div>';
   else if(S.view==="cards")$("#list").innerHTML='<div class="grid">'+shown.map(cardHTML).join("")+'</div>';
@@ -419,7 +440,7 @@ function openDetail(v){
   var taxe=v.pc-v.ht;
   dlg.style.setProperty("--h",HUE[v.c]);
   dlg.innerHTML='<div class="dh"><div class="bigw">'+icon(v.c)+imgTag(v)+'</div>'+'<button class="iconbtn dx" type="button" data-close aria-label="Fermer">✕</button>'
-   +'<h3>'+esc(v.n)+'</h3><div class="pills"><span class="pill">'+esc(c.label)+'</span>'+(v.f?'<span class="pill'+(v.f==="Electrique"?" el":"")+'">'+esc(v.f)+'</span>':"")+'</div><div style="clear:both"></div></div>'
+   +'<h3>'+esc(v.n)+'</h3><div class="pills"><span class="pill">'+esc(c.label)+'</span>'+(isNew(v)?'<span class="pill nw">Nouveau ! Ajouté le '+fmtD(v.ad)+'</span>':'')+(v.f?'<span class="pill'+(v.f==="Electrique"?" el":"")+'">'+esc(v.f)+'</span>':"")+'</div><div style="clear:both"></div></div>'
    +'<div class="db"><h4>Prix</h4>'
    +kv("Prix hors taxe",fmt(v.ht))+kv("Taxe concessionnaire ("+Math.round((v.tx||0)*100)+" %)",fmt(taxe))
    +kv("Prix concessionnaire",fmt(v.pc),"hi")
@@ -467,14 +488,15 @@ $("#pmax").addEventListener("input",function(e){setS({max:numOrNull(e.target.val
 $("#pl").addEventListener("change",function(e){setS({pl:+e.target.value})});
 $("#stk").addEventListener("input",function(e){setS({stk:+e.target.value||0})});
 $("#sort").addEventListener("change",function(e){setS({sort:e.target.value})});
+$("#newOnly").addEventListener("click",function(e){var on=!S.nw;e.currentTarget.setAttribute("aria-pressed",on);setS({nw:on})});
 $("#favOnly").addEventListener("click",function(e){var on=!S.fav;e.currentTarget.setAttribute("aria-pressed",on);setS({fav:on})});
 $("#vCards").addEventListener("click",function(){setS({view:"cards"})});
 $("#vTable").addEventListener("click",function(){setS({view:"table"})});
 $("#moreBtn").addEventListener("click",function(){S.shown+=PAGE;render()});
 $("#reset").addEventListener("click",function(){
   ["q","pmin","pmax","stk"].forEach(function(id){$("#"+id).value=""});$("#fuel").value="";$("#pl").value="0";$("#sort").value="pc-asc";
-  $("#favOnly").setAttribute("aria-pressed","false");
-  setS({q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",fav:false});
+  $("#favOnly").setAttribute("aria-pressed","false");$("#newOnly").setAttribute("aria-pressed","false");
+  setS({q:"",cat:"all",fuel:"",min:null,max:null,pl:0,stk:0,sort:"pc-asc",fav:false,nw:false});
 });
 document.addEventListener("keydown",function(e){
   if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!dlg.open){e.preventDefault();location.hash="#catalogue";$("#q").focus()}
@@ -608,6 +630,7 @@ function parseVehicles(rows,key){
     else if(h==="reservoir")col.r=j;
     else if(h==="taxe echange")col.te=j;
     else if(h==="taxe")col.tx=j;
+    else if(/^(date( ?d.?ajout)?|date ajout|ajoute( le)?|ajout)$/.test(h))col.ad=j;
   });
   if(col.n==null||col.ht==null)return null;
   var out=[],skipped=0,seen={};
@@ -626,6 +649,7 @@ function parseVehicles(rows,key){
     var v={n:name,c:key,ht:ht,pc:pc,cu:cu,pt:pt,pl:col.pl!=null?num(r[col.pl]):null,st:col.st!=null?num(r[col.st]):null,
       f:f,r:m?parseFloat(m[1].replace(",",".")):null,ru:m?m[2]:null,tx:tx,te:te};
     if(rs.indexOf("?")>=0)v.rq=1;
+    if(col.ad!=null){var dd=pdate(r[col.ad]);if(dd)v.ad=dd}
     var k=key+"|"+name;seen[k]=(seen[k]||0);
     v.im=IM[k]||undefined;if(!v.im)delete v.im;
     out.push(v);
