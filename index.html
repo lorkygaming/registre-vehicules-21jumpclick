@@ -550,18 +550,18 @@ document.addEventListener("keydown",function(e){
 var PARTS=[
  {k:"Moteur",lv:[0,.10,.15,.20,.25]},
  {k:"Frein",lv:[0,.05,.08,.11]},
- {k:"Transmission",lv:[0,.15,.20,.25,.30]},
- {k:"Turbo",lv:[0,.40],names:["Sans turbo","Turbo"]},
- {k:"Blindage",lv:[0,.12,.17,.22,.27,.32]},
- {k:"Suspension",lv:[0,.05,.08,.11,.14,.14]}];
+ {k:"Transmission",lv:[0,.15,.20,.25,.30],cm:3},
+ {k:"Suspension",lv:[0,.05,.08,.11,.14,.14],cm:4},
+ {k:"Blindage",lab:"Armure",lv:[0,.12,.17,.22,.27,.32],cm:3},
+ {k:"Turbo",lv:[0,.40],names:["Sans turbo","Turbo"]}];
 var cveh=null;
-function optsHTML(p,sel){return p.lv.map(function(x,i){
+function optsHTML(p,sel,max){return p.lv.map(function(x,i){if(max!=null&&i>max)return"";
   var lab=p.names?p.names[i]+(x?" (+"+Math.round(x*100)+" %)":""):p.k+" "+i+(x?" (+"+Math.round(x*100)+" %)":"");
   return '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+lab+'</option>'}).join("")}
 function buildCusto(){
   $("#crows").innerHTML=PARTS.map(function(p,j){
-    return '<div class="crow" data-j="'+j+'"><div>'+p.k+'</div><select aria-label="'+p.k+' déjà installé" data-r="cur">'+optsHTML(p,0)+'</select>'
-     +'<select aria-label="'+p.k+' souhaité" data-r="des">'+optsHTML(p,p.lv.length-1)+'</select><div class="amt" data-amt></div></div>'}).join("");
+    return '<div class="crow" data-j="'+j+'"><div>'+(p.lab||p.k)+'</div><select aria-label="'+(p.lab||p.k)+' déjà installé" data-r="cur">'+optsHTML(p,0,p.cm)+'</select>'
+     +'<select aria-label="'+(p.lab||p.k)+' souhaité" data-r="des">'+optsHTML(p,p.lv.length-1)+'</select><div class="amt" data-amt></div></div>'}).join("");
   $("#cveh").value="";fillList();calc();
 }
 function fillList(){
